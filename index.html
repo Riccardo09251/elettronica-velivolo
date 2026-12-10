@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Impianto Elettrico Boeing 747 — Quadro Sinottico e Comandi</title>
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border-light: #cbd5e1;
+      --border-medium: #94a3b8;
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --color-live: #059669;
+      --color-live-bg: #ecfdf5;
+      --color-live-glow: rgba(5, 150, 105, 0.25);
+
+      --color-amber: #d97706;
+      --color-amber-bg: #fffbeb;
+      --color-amber-glow: rgba(217, 119, 6, 0.25);
+
+      --color-fault: #dc2626;
+      --color-fault-bg: #fef2f2;
+      --color-fault-glow: rgba(220, 38, 38, 0.25);
+
+      --color-off: #94a3b8;
+      --color-accent: #0284c7;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* INTESTAZIONE E PANNELLO AVVISI */
+    header {
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border-light);
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    .title-block h1 {
+      font-size: 1.15rem;
+      color: var(--text-main);
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .title-block span {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      display: block;
+      margin-top: 2px;
+    }
+
+    /* PANNELLO ANNUNCIATORI */
+    .annunciator-rack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .annunciator {
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      text-align: center;
+      min-width: 112px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+
+    .annunciator.warn-red.active {
+      background: var(--color-fault-bg);
+      color: var(--color-fault);
+      border-color: var(--color-fault);
+      box-shadow: 0 0 0 2px var(--color-fault-glow);
+      animation: pulse-alert 1.1s infinite alternate;
+    }
+
+    .annunciator.warn-amber.active {
+      background: var(--color-amber-bg);
+      color: #b45309;
+      border-color: var(--color-amber);
+      box-shadow: 0 0 0 2px var(--color-amber-glow);
+    }
+
+    @keyframes pulse-alert {
+      from { opacity: 1; }
+      to { opacity: 0.72; }
+    }
+
+    /* BARRA SCENARI RAPIDI */
+    .scenario-bar {
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-light);
+      padding: 8px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scenario-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-right: 4px;
+    }
+
+    .scenario-btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-light);
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .scenario-btn:hover {
+      border-color: var(--color-accent);
+      color: var(--color-accent);
+      background: #f0f9ff;
+    }
+
+    .scenario-btn.active-scenario {
+      border-color: var(--color-live);
+      color: var(--color-live);
+      background: var(--color-live-bg);
+      font-weight: 700;
+    }
+
+    .scenario-btn.danger-btn:hover {
+      border-color: var(--color-fault);
+      color: var(--color-fault);
+      background: var(--color-fault-bg);
+    }
+
+    /* AREA DI LAVORO PRINCIPALE: CIRCUITO GRANDE A SINISTRA + COMANDI A DESTRA */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 365px;
+      gap: 14px;
+      padding: 14px 16px 24px;
+      width: 100%;
+      max-width: 1920px;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* COLONNA SINISTRA: CIRCUITO INGRANDITO + ILLUSTRAZIONE VELIVOLO */
+    .left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    /* SCHERMO SINOTTICO INGRANDITO */
+    .mfd-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    .mfd-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-light);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .svg-wrapper {
+      width: 100%;
+      padding: 8px;
+      background: #ffffff;
+      overflow-x: auto;
+    }
+
+    svg#synoptic-svg {
+      width: 100%;
+      min-width: 820px;
+      height: auto;
+      display: block;
+    }
+
+    /* STILI E ANIMAZIONI VETTORIALI SVG */
+    .wire-base {
+      fill: none;
+      stroke: #cbd5e1;
+      stroke-width: 3.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .wire-flow {
+      fill: none;
+      stroke-width: 3.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 9 6;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .wire-flow.live {
+      stroke: var(--color-live);
+      opacity: 1;
+      animation: flowDash 0.65s linear infinite;
+    }
+
+    .wire-flow.amber {
+      stroke: var(--color-amber);
+      opacity: 1;
+      animation: flowDash 0.85s linear infinite;
+    }
+
+    .wire-flow.reverse {
+      animation-direction: reverse;
+    }
+
+    @keyframes flowDash {
+      to { stroke-dashoffset: -15; }
+    }
+
+    .bus-bar {
+      stroke-width: 7;
+      stroke: var(--color-off);
+      stroke-linecap: round;
+      transition: stroke 0.15s;
+    }
+    .bus-bar.live { stroke: var(--color-live); }
+    .bus-bar.amber { stroke: var(--color-amber); }
+    .bus-bar.fault { stroke: var(--color-fault); }
+
+    .comp-box {
+      fill: #f8fafc;
+      stroke: var(--color-off);
+      stroke-width: 2.1;
+      transition: all 0.15s;
+    }
+    .comp-box.live {
+      stroke: var(--color-live);
+      fill: var(--color-live-bg);
+    }
+    .comp-box.amber {
+      stroke: var(--color-amber);
+      fill: var(--color-amber-bg);
+    }
+    .comp-box.fault {
+      stroke: var(--color-fault);
+      fill: var(--color-fault-bg);
+    }
+
+    .svg-section {
+      font-family: var(--font-sans);
+      fill: var(--color-accent);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .svg-label {
+      font-family: var(--font-sans);
+      fill: var(--text-main);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .svg-sub {
+      font-family: var(--font-sans);
+      fill: var(--text-secondary);
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .svg-val {
+      font-family: var(--font-mono);
+      fill: var(--color-live);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .svg-val.off { fill: var(--text-muted); }
+    .svg-val.amber { fill: var(--color-amber); }
+    .svg-val.fault { fill: var(--color-fault); }
+
+    /* LEGENDA */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      padding: 9px 16px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border-light);
+    }
+    .leg-item { display: flex; align-items: center; gap: 6px; }
+    .leg-dot { width: 12px; height: 12px; border-radius: 3px; }
+
+    /* SCHEDA ILLUSTRAZIONE VELIVOLO */
+    .aircraft-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .aircraft-header {
+      padding: 10px 16px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .aircraft-header h2 {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .aircraft-header span {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--color-accent);
+      background: #e0f2fe;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .aircraft-svg-box {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+    }
+
+    svg#aircraft-svg {
+      width: 100%;
+      max-width: 780px;
+      height: auto;
+    }
+
+    .ac-outline {
+      fill: #f8fafc;
+      stroke: #1e293b;
+      stroke-width: 1.6;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+
+    .ac-callout-line {
+      fill: none;
+      stroke: #0f172a;
+      stroke-width: 1.2;
+    }
+
+    .ac-callout-text {
+      font-family: var(--font-sans);
+      font-size: 9.5px;
+      font-weight: 700;
+      fill: #0f172a;
+    }
+
+    .ac-callout-sub {
+      font-family: var(--font-sans);
+      font-size: 8.5px;
+      font-weight: 600;
+      fill: #475569;
+    }
+
+    .ac-node {
+      stroke: #0f172a;
+      stroke-width: 1.4;
+      fill: #94a3b8;
+      transition: fill 0.2s;
+    }
+    .ac-node.live { fill: #059669; }
+    .ac-node.amber { fill: #d97706; }
+    .ac-node.fault { fill: #dc2626; }
+
+    /* COLONNA DESTRA: PANNELLO DI CONTROLLO TECNICO DI VOLO (AFFIANCATO) */
+    .fe-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      position: sticky;
+      top: 12px;
+    }
+
+    .panel-section {
+      background: var(--bg-subtle);
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    .section-header {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-main);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 5px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .section-tag {
+      font-size: 0.65rem;
+      color: var(--color-accent);
+      background: #e0f2fe;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    /* STRUMENTI DIGITALI */
+    .meters-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .meter-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 7px 8px;
+    }
+
+    .meter-title {
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .meter-value {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--color-live);
+    }
+
+    .meter-value.amber { color: var(--color-amber); }
+    .meter-value.fault { color: var(--color-fault); }
+    .meter-value.off { color: var(--text-muted); }
+
+    .meter-sub {
+      font-size: 0.62rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      font-weight: 500;
+    }
+
+    /* GRIGLIE INTERRUTTORI */
+    .switch-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .switch-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .switch-unit {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 6px 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .switch-name {
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 5px;
+    }
+
+    .korry-btn {
+      width: 58px;
+      height: 34px;
+      background: #f1f5f9;
+      border: 1.5px solid var(--border-medium);
+      border-radius: 5px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 1px;
+      transition: all 0.12s ease;
+      box-shadow: 0 2px 0 #cbd5e1;
+    }
+
+    .korry-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 #cbd5e1;
+    }
+
+    .korry-top, .korry-bot {
+      font-size: 0.59rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      line-height: 1.1;
+    }
+
+    .korry-btn.on {
+      background: var(--color-live-bg);
+      border-color: var(--color-live);
+      box-shadow: 0 2px 0 #a7f3d0;
+    }
+    .korry-btn.on .korry-top { color: var(--color-live); }
+
+    .korry-btn.avail {
+      background: #f0f9ff;
+      border-color: var(--color-accent);
+      box-shadow: 0 2px 0 #bae6fd;
+    }
+    .korry-btn.avail .korry-top { color: var(--color-accent); }
+
+    .korry-btn.off-warn {
+      background: var(--color-amber-bg);
+      border-color: var(--color-amber);
+      box-shadow: 0 2px 0 #fde68a;
+    }
+    .korry-btn.off-warn .korry-bot { color: #b45309; }
+
+    .korry-btn.fault {
+      background: var(--color-fault-bg);
+      border-color: var(--color-fault);
+      box-shadow: 0 2px 0 #fecaca;
+    }
+    .korry-btn.fault .korry-bot { color: var(--color-fault); }
+
+    .mini-action {
+      margin-top: 5px;
+      font-size: 0.56rem;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .mini-action:hover {
+      border-color: var(--color-fault);
+      color: var(--color-fault);
+      background: var(--color-fault-bg);
+    }
+    .mini-action.tripped {
+      background: var(--color-fault);
+      border-color: var(--color-fault);
+      color: #ffffff;
+    }
+
+    /* SELETTORE ROTATIVO BARRA ESSENZIALE */
+    .rotary-group {
+      display: flex;
+      gap: 4px;
+      width: 100%;
+    }
+    .rotary-opt {
+      flex: 1;
+      padding: 6px 3px;
+      font-size: 0.63rem;
+      font-weight: 700;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-light);
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .rotary-opt:hover {
+      border-color: var(--color-accent);
+    }
+    .rotary-opt.selected {
+      background: var(--color-accent);
+      color: #ffffff;
+      border-color: var(--color-accent);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- INTESTAZIONE E PANNELLO ANNUNCIATORI -->
+  <header>
+    <div class="title-block">
+      <h1>Impianto Elettrico Boeing 747 — Quadro Sinottico</h1>
+      <span>115/200V AC Trifase 400 Hz • 28V DC • Architettura con Barra Sincrona (Synchronous Bus)</span>
+    </div>
+
+    <div class="annunciator-rack">
+      <div id="ann-master" class="annunciator warn-red">AVVISO<br>GENERALE</div>
+      <div id="ann-gen-off" class="annunciator warn-amber">GENERATORE<br>SPENTO / TRIP</div>
+      <div id="ann-bus-off" class="annunciator warn-amber">BARRA AC / DC<br>NON ALIMENTATA</div>
+      <div id="ann-batt-only" class="annunciator warn-amber">SOLO BATTERIA /<br>INVERTER ATTIVO</div>
+    </div>
+  </header>
+
+  <!-- BARRA SCENARI RAPIDI -->
+  <div class="scenario-bar">
+    <span class="scenario-label">Simulazione Scenari:</span>
+    <button class="scenario-btn active-scenario" id="scen-normal" onclick="applyScenario('normal')">1. Volo Normale (4 Generatori in Parallelo)</button>
+    <button class="scenario-btn" id="scen-ground" onclick="applyScenario('ground')">2. Alimentazione a Terra (EXT PWR)</button>
+    <button class="scenario-btn" id="scen-eng1" onclick="applyScenario('eng1')">3. Avaria Motore 1 (Trasferimento Auto BTR 1)</button>
+    <button class="scenario-btn danger-btn" id="scen-emerg" onclick="applyScenario('emerg')">4. Perdita Totale AC / Emergenza</button>
+  </div>
+
+  <!-- AREA DI LAVORO PRINCIPALE: COLONNA SINISTRA (CIRCUITO GRANDE + VELIVOLO) E COLONNA DESTRA (COMANDI) -->
+  <div class="workspace">
+
+    <!-- COLONNA SINISTRA -->
+    <div class="left-column">
+
+      <!-- 1. QUADRO SINOTTICO INGRANDITO -->
+      <div class="mfd-container">
+        <div class="mfd-topbar">
+          <span>SCHEMA SINOTTICO DI DISTRIBUZIONE ELETTRICA</span>
+          <span id="sys-mode-text">STATO: FUNZIONAMENTO NORMALE IN PARALLELO</span>
+        </div>
+
+        <div class="svg-wrapper">
+          <svg id="synoptic-svg" viewBox="0 0 1120 715" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="0" width="1120" height="715" fill="#ffffff"/>
+
+            <!-- INTESTAZIONI DI SEZIONE -->
+            <text x="18" y="22" class="svg-section">1. GENERAZIONE CORRENTE ALTERNATA E BARRA SINCRONA (115/200V AC • 400 Hz)</text>
+            <line x1="18" y1="29" x2="1102" y2="29" stroke="#e2e8f0" stroke-width="1.4"/>
+
+            <text x="18" y="355" class="svg-section">2. SOTTO-BARRE AC E CONVERSIONE IN CORRENTE CONTINUA (TRU 115V AC → 28V DC)</text>
+            <line x1="18" y1="362" x2="1102" y2="362" stroke="#e2e8f0" stroke-width="1.4"/>
+
+            <text x="18" y="538" class="svg-section">3. DISTRIBUZIONE DC, BATTERIE (Ni-Cd 24V • 34Ah) E IMPIANTO DI EMERGENZA</text>
+            <line x1="18" y1="545" x2="1102" y2="545" stroke="#e2e8f0" stroke-width="1.4"/>
+
+            <!-- ==================== 1. SORGENTI AC ==================== -->
+            <!-- GEN 1 -->
+            <g id="grp-gen1">
+              <rect id="box-gen1" x="45" y="42" width="130" height="62" rx="6" class="comp-box"/>
+              <text x="110" y="60" text-anchor="middle" class="svg-label">GEN 1 (MOTORE 1)</text>
+              <text x="110" y="74" text-anchor="middle" class="svg-sub">60 kVA • CSD</text>
+              <text id="val-gen1" x="110" y="92" text-anchor="middle" class="svg-val">115V 400Hz</text>
+            </g>
+
+            <!-- GEN 2 -->
+            <g id="grp-gen2">
+              <rect id="box-gen2" x="265" y="42" width="130" height="62" rx="6" class="comp-box"/>
+              <text x="330" y="60" text-anchor="middle" class="svg-label">GEN 2 (MOTORE 2)</text>
+              <text x="330" y="74" text-anchor="middle" class="svg-sub">60 kVA • CSD</text>
+              <text id="val-gen2" x="330" y="92" text-anchor="middle" class="svg-val">115V 400Hz</text>
+            </g>
+
+            <!-- EXT PWR -->
+            <g id="grp-ext">
+              <rect id="box-ext" x="450" y="42" width="104" height="62" rx="6" class="comp-box"/>
+              <text x="502" y="60" text-anchor="middle" class="svg-label">PRESA ESTERNA</text>
+              <text x="502" y="74" text-anchor="middle" class="svg-sub">EXT PWR 90 kVA</text>
+              <text id="val-ext" x="502" y="92" text-anchor="middle" class="svg-val off">DISPONIBILE</text>
+            </g>
+
+            <!-- APU GEN -->
+            <g id="grp-apu">
+              <rect id="box-apu" x="566" y="42" width="104" height="62" rx="6" class="comp-box"/>
+              <text x="618" y="60" text-anchor="middle" class="svg-label">GEN. APU</text>
+              <text x="618" y="74" text-anchor="middle" class="svg-sub">CODA 90 kVA</text>
+              <text id="val-apu" x="618" y="92" text-anchor="middle" class="svg-val off">SPENTO</text>
+            </g>
+
+            <!-- GEN 3 -->
+            <g id="grp-gen3">
+              <rect id="box-gen3" x="725" y="42" width="130" height="62" rx="6" class="comp-box"/>
+              <text x="790" y="60" text-anchor="middle" class="svg-label">GEN 3 (MOTORE 3)</text>
+              <text x="790" y="74" text-anchor="middle" class="svg-sub">60 kVA • CSD</text>
+              <text id="val-gen3" x="790" y="92" text-anchor="middle" class="svg-val">115V 400Hz</text>
+            </g>
+
+            <!-- GEN 4 -->
+            <g id="grp-gen4">
+              <rect id="box-gen4" x="945" y="42" width="130" height="62" rx="6" class="comp-box"/>
+              <text x="1010" y="60" text-anchor="middle" class="svg-label">GEN 4 (MOTORE 4)</text>
+              <text x="1010" y="74" text-anchor="middle" class="svg-sub">60 kVA • CSD</text>
+              <text id="val-gen4" x="1010" y="92" text-anchor="middle" class="svg-val">115V 400Hz</text>
+            </g>
+
+            <!-- LINEE E RELÉ DI CAMPO / GENERATORE (FR / GCB) -->
+            <path d="M 110 104 L 110 172" class="wire-base"/>
+            <path id="flow-gen1-bus1" d="M 110 104 L 110 172" class="wire-flow"/>
+            <rect id="rel-gcb1" x="84" y="124" width="52" height="24" rx="4" class="comp-box"/>
+            <text x="110" y="139" text-anchor="middle" class="svg-sub">FR/GCB1</text>
+
+            <path d="M 330 104 L 330 172" class="wire-base"/>
+            <path id="flow-gen2-bus2" d="M 330 104 L 330 172" class="wire-flow"/>
+            <rect id="rel-gcb2" x="304" y="124" width="52" height="24" rx="4" class="comp-box"/>
+            <text x="330" y="139" text-anchor="middle" class="svg-sub">FR/GCB2</text>
+
+            <path d="M 790 104 L 790 172" class="wire-base"/>
+            <path id="flow-gen3-bus3" d="M 790 104 L 790 172" class="wire-flow"/>
+            <rect id="rel-gcb3" x="764" y="124" width="52" height="24" rx="4" class="comp-box"/>
+            <text x="790" y="139" text-anchor="middle" class="svg-sub">FR/GCB3</text>
+
+            <path d="M 1010 104 L 1010 172" class="wire-base"/>
+            <path id="flow-gen4-bus4" d="M 1010 104 L 1010 172" class="wire-flow"/>
+            <rect id="rel-gcb4" x="984" y="124" width="52" height="24" rx="4" class="comp-box"/>
+            <text x="1010" y="139" text-anchor="middle" class="svg-sub">FR/GCB4</text>
+
+            <!-- LINEE EXT PWR E APU VERSO BARRA SINCRONA -->
+            <path d="M 502 104 L 502 266" class="wire-base"/>
+            <path id="flow-ext-tie" d="M 502 104 L 502 266" class="wire-flow"/>
+            <rect id="rel-ext" x="476" y="124" width="52" height="24" rx="4" class="comp-box"/>
+            <text x="502" y="139" text-anchor="middle" class="svg-sub">RELÈ EXT</text>
+
+            <path d="M 618 104 L 618 266" class="wire-base"/>
+            <path id="flow-apu-tie" d="M 618 104 L 618 266" class="wire-flow"/>
+            <rect id="rel-apu" x="592" y="124" width="52" height="24" rx="4" class="comp-box"/>
+            <text x="618" y="139" text-anchor="middle" class="svg-sub">RELÈ APU</text>
+
+            <!-- ==================== 2. BARRE PRINCIPALI AC 1..4 ==================== -->
+            <line id="bus-ac1" x1="35" y1="175" x2="210" y2="175" class="bus-bar"/>
+            <text x="122" y="165" text-anchor="middle" class="svg-label">BARRA AC 1</text>
+
+            <line id="bus-ac2" x1="255" y1="175" x2="430" y2="175" class="bus-bar"/>
+            <text x="342" y="165" text-anchor="middle" class="svg-label">BARRA AC 2</text>
+
+            <line id="bus-ac3" x1="690" y1="175" x2="865" y2="175" class="bus-bar"/>
+            <text x="777" y="165" text-anchor="middle" class="svg-label">BARRA AC 3</text>
+
+            <line id="bus-ac4" x1="910" y1="175" x2="1085" y2="175" class="bus-bar"/>
+            <text x="997" y="165" text-anchor="middle" class="svg-label">BARRA AC 4</text>
+
+            <!-- ==================== 3. RELÉ BTR 1..4 E BARRA SINCRONA ==================== -->
+            <path d="M 165 175 L 165 266" class="wire-base"/>
+            <path id="flow-btr1" d="M 165 175 L 165 266" class="wire-flow"/>
+            <rect id="rel-btr1" x="142" y="208" width="46" height="24" rx="4" class="comp-box"/>
+            <text x="165" y="223" text-anchor="middle" class="svg-sub">BTR 1</text>
+
+            <path d="M 385 175 L 385 266" class="wire-base"/>
+            <path id="flow-btr2" d="M 385 175 L 385 266" class="wire-flow"/>
+            <rect id="rel-btr2" x="362" y="208" width="46" height="24" rx="4" class="comp-box"/>
+            <text x="385" y="223" text-anchor="middle" class="svg-sub">BTR 2</text>
+
+            <path d="M 735 175 L 735 266" class="wire-base"/>
+            <path id="flow-btr3" d="M 735 175 L 735 266" class="wire-flow"/>
+            <rect id="rel-btr3" x="712" y="208" width="46" height="24" rx="4" class="comp-box"/>
+            <text x="735" y="223" text-anchor="middle" class="svg-sub">BTR 3</text>
+
+            <path d="M 955 175 L 955 266" class="wire-base"/>
+            <path id="flow-btr4" d="M 955 175 L 955 266" class="wire-flow"/>
+            <rect id="rel-btr4" x="932" y="208" width="46" height="24" rx="4" class="comp-box"/>
+            <text x="955" y="223" text-anchor="middle" class="svg-sub">BTR 4</text>
+
+            <!-- BARRA SINCRONA CENTRALE -->
+            <line id="bus-actie" x1="140" y1="269" x2="980" y2="269" class="bus-bar"/>
+            <rect x="415" y="256" width="290" height="26" rx="5" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6"/>
+            <text x="560" y="273" text-anchor="middle" class="svg-label" fill="#0369a1">BARRA SINCRONA (AC TIE BUS)</text>
+
+            <!-- ==================== 4. SOTTO-BARRE AC ==================== -->
+            <!-- BARRA AC 1 -> AC GRD SERV BUS -->
+            <path d="M 60 175 L 60 304" class="wire-base"/>
+            <path id="flow-ac1-grd" d="M 60 175 L 60 304" class="wire-flow"/>
+            <rect id="box-ac-grd" x="14" y="304" width="138" height="38" rx="5" class="comp-box"/>
+            <text x="83" y="320" text-anchor="middle" class="svg-label">AC SERVIZI TERRA</text>
+            <text x="83" y="334" text-anchor="middle" class="svg-sub">115V AC GRD SERV</text>
+
+            <!-- BARRA AC 2 -> AC RADIO & AC FLT BUS -->
+            <path d="M 280 175 L 280 304" class="wire-base"/>
+            <path id="flow-ac2-sub" d="M 280 175 L 280 304" class="wire-flow"/>
+            <rect id="box-ac-rad" x="195" y="304" width="112" height="38" rx="5" class="comp-box"/>
+            <text x="251" y="320" text-anchor="middle" class="svg-label">AC RADIO BUS</text>
+            <text x="251" y="334" text-anchor="middle" class="svg-sub">115V AC</text>
+
+            <rect id="box-ac-flt" x="315" y="304" width="112" height="38" rx="5" class="comp-box"/>
+            <text x="371" y="320" text-anchor="middle" class="svg-label">AC VOLO (FLT)</text>
+            <text x="371" y="334" text-anchor="middle" class="svg-sub">115V AC</text>
+
+            <!-- BARRA AC ESSENZIALE -->
+            <path d="M 1050 175 L 1050 304" class="wire-base"/>
+            <path id="flow-ac4-ess" d="M 1050 175 L 1050 304" class="wire-flow"/>
+            <path d="M 840 175 L 840 323 L 948 323" class="wire-base"/>
+            <path id="flow-alt-ess" d="M 840 175 L 840 323 L 948 323" class="wire-flow"/>
+
+            <rect id="box-ac-ess" x="948" y="304" width="152" height="38" rx="5" class="comp-box"/>
+            <text x="1024" y="320" text-anchor="middle" class="svg-label">BARRA AC ESSENZIALE</text>
+            <text id="val-ac-ess-src" x="1024" y="334" text-anchor="middle" class="svg-sub">ALIM: BARRA AC 4</text>
+
+            <!-- ==================== 5. TRASFORMATORI-RETTIFICATORI (TRU) ==================== -->
+            <!-- TRU 1 -->
+            <path d="M 110 175 L 110 385" class="wire-base"/>
+            <path id="flow-ac1-tru1" d="M 110 175 L 110 385" class="wire-flow"/>
+            <rect id="box-tru1" x="65" y="385" width="90" height="48" rx="5" class="comp-box"/>
+            <text x="110" y="401" text-anchor="middle" class="svg-label">TRU 1</text>
+            <text x="110" y="414" text-anchor="middle" class="svg-sub">75A • 28V DC</text>
+            <text id="val-tru1" x="110" y="427" text-anchor="middle" class="svg-val">42 A</text>
+
+            <!-- TRU 2 -->
+            <path d="M 330 175 L 330 385" class="wire-base"/>
+            <path id="flow-ac2-tru2" d="M 330 175 L 330 385" class="wire-flow"/>
+            <rect id="box-tru2" x="285" y="385" width="90" height="48" rx="5" class="comp-box"/>
+            <text x="330" y="401" text-anchor="middle" class="svg-label">TRU 2</text>
+            <text x="330" y="414" text-anchor="middle" class="svg-sub">75A • 28V DC</text>
+            <text id="val-tru2" x="330" y="427" text-anchor="middle" class="svg-val">48 A</text>
+
+            <!-- TRU SERVIZI TERRA (30A) -->
+            <path d="M 540 269 L 540 385" class="wire-base"/>
+            <path id="flow-tie-trugrd" d="M 540 269 L 540 385" class="wire-flow"/>
+            <rect id="box-tru-grd" x="485" y="385" width="110" height="48" rx="5" class="comp-box"/>
+            <text x="540" y="401" text-anchor="middle" class="svg-label">TRU TERRA</text>
+            <text x="540" y="414" text-anchor="middle" class="svg-sub">30A • 28V DC</text>
+            <text id="val-tru-grd" x="540" y="427" text-anchor="middle" class="svg-val off">0 A</text>
+
+            <!-- TRU 3 -->
+            <path d="M 790 175 L 790 385" class="wire-base"/>
+            <path id="flow-ac3-tru3" d="M 790 175 L 790 385" class="wire-flow"/>
+            <rect id="box-tru3" x="745" y="385" width="90" height="48" rx="5" class="comp-box"/>
+            <text x="790" y="401" text-anchor="middle" class="svg-label">TRU 3</text>
+            <text x="790" y="414" text-anchor="middle" class="svg-sub">75A • 28V DC</text>
+            <text id="val-tru3" x="790" y="427" text-anchor="middle" class="svg-val">39 A</text>
+
+            <!-- TRU ESS -->
+            <path d="M 1010 342 L 1010 385" class="wire-base"/>
+            <path id="flow-acess-truess" d="M 1010 342 L 1010 385" class="wire-flow"/>
+            <rect id="box-tru-ess" x="965" y="385" width="90" height="48" rx="5" class="comp-box"/>
+            <text x="1010" y="401" text-anchor="middle" class="svg-label">TRU ESS</text>
+            <text x="1010" y="414" text-anchor="middle" class="svg-sub">75A • 28V DC</text>
+            <text id="val-tru-ess" x="1010" y="427" text-anchor="middle" class="svg-val">35 A</text>
+
+            <!-- ==================== 6. BARRE DC E RELÉ DI ISOLAMENTO ==================== -->
+            <path d="M 110 433 L 110 478" class="wire-base"/>
+            <path id="flow-tru1-dc1" d="M 110 433 L 110 478" class="wire-flow"/>
+            <line id="bus-dc1" x1="35" y1="480" x2="195" y2="480" class="bus-bar"/>
+            <text x="115" y="470" text-anchor="middle" class="svg-label">BARRA DC 1 (28V)</text>
+
+            <path d="M 330 433 L 330 478" class="wire-base"/>
+            <path id="flow-tru2-dc2" d="M 330 433 L 330 478" class="wire-flow"/>
+            <line id="bus-dc2" x1="255" y1="480" x2="415" y2="480" class="bus-bar"/>
+            <text x="335" y="470" text-anchor="middle" class="svg-label">BARRA DC 2 (28V)</text>
+
+            <path d="M 540 433 L 540 478" class="wire-base"/>
+            <path id="flow-trugrd-dcgrd" d="M 540 433 L 540 478" class="wire-flow"/>
+            <line id="bus-dc-grd" x1="465" y1="480" x2="615" y2="480" class="bus-bar"/>
+            <text x="540" y="470" text-anchor="middle" class="svg-label">DC GRD HAND BUS</text>
+
+            <path d="M 790 433 L 790 478" class="wire-base"/>
+            <path id="flow-tru3-dc3" d="M 790 433 L 790 478" class="wire-flow"/>
+            <line id="bus-dc3" x1="705" y1="480" x2="865" y2="480" class="bus-bar"/>
+            <text x="785" y="470" text-anchor="middle" class="svg-label">BARRA DC 3 (28V)</text>
+
+            <path d="M 1010 433 L 1010 478" class="wire-base"/>
+            <path id="flow-truess-dcess" d="M 1010 433 L 1010 478" class="wire-flow"/>
+            <line id="bus-dc-ess" x1="925" y1="480" x2="1085" y2="480" class="bus-bar"/>
+            <text x="1005" y="470" text-anchor="middle" class="svg-label">BARRA DC ESS (28V)</text>
+
+            <!-- RELÉ DI ISOLAMENTO BARRE DC -->
+            <path d="M 195 480 L 255 480" class="wire-base"/>
+            <path id="flow-dciso12" d="M 195 480 L 255 480" class="wire-flow"/>
+            <rect id="rel-dc12" x="206" y="469" width="38" height="22" rx="4" class="comp-box"/>
+            <text x="225" y="483" text-anchor="middle" class="svg-sub">ISOL</text>
+
+            <path d="M 380 480 L 380 512 L 730 512 L 730 480" class="wire-base"/>
+            <path id="flow-dciso23" d="M 380 480 L 380 512 L 730 512 L 730 480" class="wire-flow"/>
+            <rect id="rel-dc23" x="520" y="501" width="70" height="22" rx="4" class="comp-box"/>
+            <text x="555" y="515" text-anchor="middle" class="svg-sub">ISOL DC 2-3</text>
+
+            <path d="M 865 480 L 925 480" class="wire-base"/>
+            <path id="flow-dciso3e" d="M 865 480 L 925 480" class="wire-flow"/>
+            <rect id="rel-dc3e" x="876" y="469" width="38" height="22" rx="4" class="comp-box"/>
+            <text x="895" y="483" text-anchor="middle" class="svg-sub">ISOL</text>
+
+            <!-- ==================== 7. BATTERIE, INVERTER STATICO E BARRE STANDBY ==================== -->
+            <!-- BATTERIA PRINCIPALE -->
+            <rect id="box-main-batt" x="45" y="566" width="155" height="62" rx="6" class="comp-box"/>
+            <text x="122" y="584" text-anchor="middle" class="svg-label">BATTERIA PRINCIPALE</text>
+            <text x="122" y="598" text-anchor="middle" class="svg-sub">Ni-Cd 24V DC • 34 Ah</text>
+            <text id="val-main-batt" x="122" y="616" text-anchor="middle" class="svg-val">28.0V (IN CARICA)</text>
+
+            <!-- BATTERIA APU -->
+            <rect id="box-apu-batt" x="45" y="638" width="155" height="54" rx="6" class="comp-box"/>
+            <text x="122" y="655" text-anchor="middle" class="svg-label">BATTERIA APU</text>
+            <text x="122" y="669" text-anchor="middle" class="svg-sub">Ni-Cd 24V DC • 34 Ah</text>
+            <text id="val-apu-batt" x="122" y="683" text-anchor="middle" class="svg-val">27.8V (PRONTA)</text>
+
+            <!-- BATTERIA PRINCIPALE -> BATTERY BUS -->
+            <path d="M 200 597 L 285 597" class="wire-base"/>
+            <path id="flow-batt-to-bus" d="M 200 597 L 285 597" class="wire-flow"/>
+
+            <!-- DC ESS BUS <-> BATTERY BUS -->
+            <path d="M 1010 480 L 1010 554 L 360 554 L 360 576" class="wire-base"/>
+            <path id="flow-dcess-battbus" d="M 1010 480 L 1010 554 L 360 554 L 360 576" class="wire-flow"/>
+
+            <!-- BATTERY BUS -->
+            <rect id="box-batt-bus" x="285" y="576" width="155" height="46" rx="6" class="comp-box"/>
+            <text x="362" y="595" text-anchor="middle" class="svg-label">BATTERY BUS</text>
+            <text id="val-batt-bus" x="362" y="611" text-anchor="middle" class="svg-sub">28V DC</text>
+
+            <!-- BATTERY BUS -> DC STBY BUS -->
+            <path d="M 440 592 L 560 592" class="wire-base"/>
+            <path id="flow-batt-dcstby" d="M 440 592 L 560 592" class="wire-flow"/>
+            <rect id="box-dc-stby" x="560" y="570" width="170" height="46" rx="6" class="comp-box"/>
+            <text x="645" y="589" text-anchor="middle" class="svg-label">BARRA DC STANDBY</text>
+            <text id="val-dc-stby" x="645" y="605" text-anchor="middle" class="svg-sub">24V / 28V DC</text>
+
+            <!-- BATTERY BUS -> INVERTER STATICO -> AC STBY BUS -->
+            <path d="M 362 622 L 362 666 L 560 666" class="wire-base"/>
+            <path id="flow-batt-inv" d="M 362 622 L 362 666 L 560 666" class="wire-flow"/>
+
+            <rect id="box-static-inv" x="560" y="642" width="170" height="48" rx="6" class="comp-box"/>
+            <text x="645" y="661" text-anchor="middle" class="svg-label">INVERTER STATICO</text>
+            <text id="val-static-inv" x="645" y="676" text-anchor="middle" class="svg-sub">24V DC → 115V Monofase</text>
+
+            <!-- INVERTER STATICO -> AC STBY BUS -->
+            <path d="M 730 666 L 885 666" class="wire-base"/>
+            <path id="flow-inv-acstby" d="M 730 666 L 885 666" class="wire-flow"/>
+
+            <!-- ALIMENTAZIONE NORMALE: AC ESS BUS -> AC STBY BUS -->
+            <path d="M 1060 342 L 1060 638 L 975 638" class="wire-base"/>
+            <path id="flow-acess-acstby" d="M 1060 342 L 1060 638 L 975 638" class="wire-flow"/>
+
+            <rect id="box-ac-stby" x="885" y="634" width="195" height="56" rx="6" class="comp-box"/>
+            <text x="982" y="655" text-anchor="middle" class="svg-label">BARRA AC STANDBY</text>
+            <text id="val-ac-stby" x="982" y="672" text-anchor="middle" class="svg-val">115V 400Hz (NORM)</text>
+          </svg>
+        </div>
+
+        <!-- LEGENDA -->
+        <div class="legend">
+          <div class="leg-item"><div class="leg-dot" style="background: var(--color-live);"></div>Linea in Tensione / Funzionamento Normale</div>
+          <div class="leg-item"><div class="leg-dot" style="background: var(--color-amber);"></div>Modalità Emergenza / Standby / Avviso</div>
+          <div class="leg-item"><div class="leg-dot" style="background: var(--color-fault);"></div>Avaria / Scatto Relé (Trip) / Isolato</div>
+          <div class="leg-item"><div class="leg-dot" style="background: var(--color-off);"></div>Spento / Interruttore Aperto</div>
+        </div>
+      </div>
+
+      <!-- 2. SCHEDA ILLUSTRAZIONE VELIVOLO BOEING 747 -->
+      <div class="aircraft-card">
+        <div class="aircraft-header">
+          <h2>Ubicazione Componenti Alimentazione Elettrica sul Velivolo Boeing 747</h2>
+          <span>TAVOLA TECNICA</span>
+        </div>
+        <div class="aircraft-svg-box">
+          <svg id="aircraft-svg" viewBox="0 0 640 390" xmlns="http://www.w3.org/2000/svg">
+            <!-- LINEE DI DISTRIBUZIONE INTERNE TRATTEGGIATE -->
+            <g stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4 3" fill="none">
+              <path d="M 145 200 L 505 115"/>
+              <path d="M 205 230 L 465 140"/>
+            </g>
+
+            <!-- ALA SINISTRA -->
+            <polygon points="270,160 385,63 410,67 335,150" class="ac-outline"/>
+            <!-- MOTORI ALA SINISTRA (MOT 1 E MOT 2) -->
+            <g id="ac-eng1">
+              <rect x="340" y="77" width="28" height="13" rx="5" class="ac-outline"/>
+              <circle id="dot-gen1" cx="358" cy="83" r="4.5" class="ac-node live"/>
+            </g>
+            <g id="ac-eng2">
+              <rect x="302" y="113" width="30" height="14" rx="5" class="ac-outline"/>
+              <circle id="dot-gen2" cx="322" cy="120" r="4.5" class="ac-node live"/>
+            </g>
+
+            <!-- IMPENNAGGIO DI CODA -->
+            <polygon points="490,107 562,29 584,32 545,111" class="ac-outline"/>
+            <polygon points="528,110 598,93 604,101 542,120" class="ac-outline"/>
+            <polygon points="505,107 465,90 474,85 515,101" class="ac-outline"/>
+
+            <!-- FUSOLIERA BOEING 747 CON GOBBA CARATTERISTICA (UPPER DECK) -->
+            <path d="M 98,227
+                     C 96,210 114,190 146,177
+                     C 172,160 208,153 252,150
+                     L 495,105
+                     L 552,109
+                     L 545,122
+                     L 280,209
+                     C 205,233 145,247 114,241
+                     C 101,238 98,232 98,227 Z" class="ac-outline"/>
+
+            <!-- DETTAGLI CABINA PILOTI E UPPER DECK -->
+            <path d="M 124,195 L 140,188 L 144,194 L 126,201 Z" fill="#cbd5e1" stroke="#334155" stroke-width="1"/>
+            <line x1="155" y1="181" x2="225" y2="163" stroke="#64748b" stroke-width="2" stroke-dasharray="2 3"/>
+            <line x1="160" y1="200" x2="475" y2="125" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2 4"/>
+
+            <!-- ALA DESTRA -->
+            <polygon points="255,197 380,280 405,275 325,181" class="ac-outline"/>
+            <!-- MOTORI ALA DESTRA (MOT 3 E MOT 4) -->
+            <g id="ac-eng3">
+              <rect x="285" y="227" width="32" height="15" rx="6" class="ac-outline"/>
+              <circle id="dot-gen3" cx="306" cy="234" r="4.5" class="ac-node live"/>
+            </g>
+            <g id="ac-eng4">
+              <rect x="342" y="259" width="30" height="14" rx="5" class="ac-outline"/>
+              <circle id="dot-gen4" cx="362" cy="266" r="4.5" class="ac-node live"/>
+            </g>
+
+            <!-- VANO ELETTRICO PRINCIPALE / BATTERIA PRINCIPALE -->
+            <rect x="142" y="201" width="22" height="15" rx="2" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.2"/>
+            <circle id="dot-main-batt" cx="153" cy="209" r="4.5" class="ac-node live"/>
+
+            <!-- APU E BATTERIA APU NEL CONO DI CODA -->
+            <circle id="dot-apu" cx="534" cy="114" r="4.5" class="ac-node"/>
+            <circle id="dot-apu-batt" cx="520" cy="117" r="3.8" class="ac-node live"/>
+
+            <!-- CARRELLI ESTERNI DI ALIMENTAZIONE (EXTERNAL POWER CARTS) -->
+            <g transform="translate(46, 268)">
+              <rect x="0" y="8" width="34" height="18" rx="2" class="ac-outline"/>
+              <circle cx="8" cy="28" r="4" fill="#334155"/>
+              <circle cx="26" cy="28" r="4" fill="#334155"/>
+              <path d="M 34,14 C 52,14 68,-10 74,-34" fill="none" stroke="#0f172a" stroke-width="1.4"/>
+              <circle id="dot-ext" cx="17" cy="17" r="4.5" class="ac-node"/>
+            </g>
+
+            <!-- ETICHETTE E FRECCE DI RICHIAMO -->
+            <polyline points="132,189 92,135 18,135" class="ac-callout-line"/>
+            <text x="18" y="120" class="ac-callout-text">PANNELLI DEL TECNICO DI VOLO</text>
+            <text x="18" y="131" class="ac-callout-sub">(Flight Engineer Station)</text>
+
+            <polyline points="358,78 320,36 175,36" class="ac-callout-line"/>
+            <polyline points="322,115 295,36" class="ac-callout-line"/>
+            <text x="175" y="22" class="ac-callout-text">GENERATORI PRINCIPALI SUI MOTORI</text>
+            <text x="175" y="33" class="ac-callout-sub">4 x 60 kVA + Trasmissione CSD</text>
+
+            <polyline points="538,116 565,160 622,160" class="ac-callout-line"/>
+            <text x="622" y="146" text-anchor="end" class="ac-callout-text">GENERATORE APU (90 kVA)</text>
+            <text x="622" y="157" text-anchor="end" class="ac-callout-sub">+ Batteria APU (24V 34Ah)</text>
+
+            <polyline points="306,240 306,326 425,326" class="ac-callout-line"/>
+            <polyline points="362,271 362,326" class="ac-callout-line"/>
+            <text x="425" y="313" class="ac-callout-text">GENERATORI AC MOT. 3 & 4</text>
+            <text x="425" y="324" class="ac-callout-sub">115/200V Trifase • 400 Hz</text>
+
+            <polyline points="153,215 153,310 248,310" class="ac-callout-line"/>
+            <text x="155" y="324" class="ac-callout-text">BATTERIA PRINCIPALE</text>
+            <text x="155" y="335" class="ac-callout-sub">Ni-Cd 24V • 34 Ah (Emergenza)</text>
+
+            <polyline points="63,300 63,358 18,358" class="ac-callout-line"/>
+            <text x="18" y="372" class="ac-callout-text">CONNESSIONI ALIMENTAZIONE ESTERNA</text>
+            <text x="18" y="383" class="ac-callout-sub">Presa anteriore fusoliera (EXT PWR 90 kVA)</text>
+          </svg>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- COLONNA DESTRA: COMANDI DEL TOOL DI FIANCO AL CIRCUITO -->
+    <aside class="fe-panel">
+
+      <!-- 1. INDICATORI DIGITALI DI BORDO -->
+      <div class="panel-section">
+        <div class="section-header">
+          <span>Indicatori di Bordo</span>
+          <span class="section-tag">TELEMETRIA</span>
+        </div>
+        <div class="meters-grid">
+          <div class="meter-card">
+            <div class="meter-title">TENSIONE BARRE AC</div>
+            <div id="m-ac-volt" class="meter-value">115 / 200 V</div>
+            <div id="m-ac-freq" class="meter-sub">FREQ: 400.0 Hz</div>
+          </div>
+          <div class="meter-card">
+            <div class="meter-title">CARICO TOTALE AC</div>
+            <div id="m-ac-load" class="meter-value">144 kVA</div>
+            <div id="m-ac-gen-cnt" class="meter-sub">4 GEN IN PARALLELO</div>
+          </div>
+          <div class="meter-card">
+            <div class="meter-title">TENSIONE BARRE DC</div>
+            <div id="m-dc-volt" class="meter-value">28.0 V DC</div>
+            <div id="m-tru-amps" class="meter-sub">TRU TOTALI: 164 A</div>
+          </div>
+          <div class="meter-card">
+            <div class="meter-title">BATTERIA PRINCIPALE</div>
+            <div id="m-batt-volt" class="meter-value">28.0 V DC</div>
+            <div id="m-batt-amps" class="meter-sub">+4 A (IN CARICA)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. GENERATORI PRINCIPALI -->
+      <div class="panel-section">
+        <div class="section-header">
+          <span>Generatori Principali (60 kVA)</span>
+          <span class="section-tag">GEN / FIELD</span>
+        </div>
+        <div class="switch-grid-4">
+          <div class="switch-unit">
+            <span class="switch-name">GEN 1</span>
+            <button id="sw-gen1" class="korry-btn on" onclick="toggleSwitch('gen1')">
+              <span class="korry-top">ATTIVO</span>
+              <span class="korry-bot">SPENTO</span>
+            </button>
+            <button id="trip-gen1" class="mini-action" onclick="toggleFault('gen1')">AVARIA</button>
+          </div>
+          <div class="switch-unit">
+            <span class="switch-name">GEN 2</span>
+            <button id="sw-gen2" class="korry-btn on" onclick="toggleSwitch('gen2')">
+              <span class="korry-top">ATTIVO</span>
+              <span class="korry-bot">SPENTO</span>
+            </button>
+            <button id="trip-gen2" class="mini-action" onclick="toggleFault('gen2')">AVARIA</button>
+          </div>
+          <div class="switch-unit">
+            <span class="switch-name">GEN 3</span>
+            <button id="sw-gen3" class="korry-btn on" onclick="toggleSwitch('gen3')">
+              <span class="korry-top">ATTIVO</span>
+              <span class="korry-bot">SPENTO</span>
+            </button>
+            <button id="trip-gen3" class="mini-action" onclick="toggleFault('gen3')">AVARIA</button>
+          </div>
+          <div class="switch-unit">
+            <span class="switch-name">GEN 4</span>
+            <button id="sw-gen4" class="korry-btn on" onclick="toggleSwitch('gen4')">
+              <span class="korry-top">ATTIVO</span>
+              <span class="korry-bot">SPENTO</span>
+            </button>
+            <button id="trip-gen4" class="mini-action" onclick="toggleFault('gen4')">AVARIA</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. RELÉ DI COLLEGAMENTO BARRA SINCRONA (BTR 1-4) -->
+      <div class="panel-section">
+        <div class="section-header">
+          <span>Relé Barra Sincrona</span>
+          <span class="section-tag">BTR 1–4</span>
+        </div>
+        <div class="switch-grid-4">
+          <div class="switch-unit">
+            <span class="switch-name">BTR 1</span>
+            <button id="sw-btr1" class="korry-btn on" onclick="toggleSwitch('btr1')">
+              <span class="korry-top">CHIUSO</span>
+              <span class="korry-bot">APERTO</span>
+            </button>
+          </div>
+          <div class="switch-unit">
+            <span class="switch-name">BTR 2</span>
+            <button id="sw-btr2" class="korry-btn on" onclick="toggleSwitch('btr2')">
+              <span class="korry-top">CHIUSO</span>
+              <span class="korry-bot">APERTO</span>
+            </button>
+          </div>
+          <div class="switch-unit">
+            <span class="switch-name">BTR 3</span>
+            <button id="sw-btr3" class="korry-btn on" onclick="toggleSwitch('btr3')">
+              <span class="korry-top">CHIUSO</span>
+              <span class="korry-bot">APERTO</span>
+            </button>
+          </div>
+          <div class="switch-unit">
+            <span class="switch-name">BTR 4</span>
+            <button id="sw-btr4" class="korry-btn on" onclick="toggleSwitch('btr4')">
+              <span class="korry-top">CHIUSO</span>
+              <span class="korry-bot">APERTO</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. GENERATORE AUSILIARIO E ALIMENTAZIONE ESTERNA -->
+      <div class="panel-section">
+        <div class="section-header">
+          <span>Sorgenti Ausiliarie (90 kVA)</span>
+          <span class="section-tag">APU / EXT</span>
+        </div>
+        <div class="switch-grid-2">
+          <div class="switch-unit">
+            <span class="switch-name">GENERATORE APU</span>
+            <button id="sw-apu" class="korry-btn avail" onclick="toggleSwitch('apu')">
+              <span class="korry-top">INSERITO</span>
+              <span class="korry-bot">DISPONIB.</span>
+            </button>
+          </div>
+          <div class="switch-unit">
+            <span class="switch-name">PRESA ESTERNA</span>
+            <button id="sw-ext" class="korry-btn avail" onclick="toggleSwitch('ext')">
+              <span class="korry-top">INSERITA</span>
+              <span class="korry-bot">DISPONIB.</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. BATTERIE, ISOLAMENTO DC E SELETTORE BARRA ESSENZIALE -->
+      <div class="panel-section">
+        <div class="section-header">
+          <span>Batteria, DC ed Emergenza</span>
+          <span class="section-tag">24V / STBY</span>
+        </div>
+        <div class="switch-grid-2" style="margin-bottom: 7px;">
+          <div class="switch-unit">
+            <span class="switch-name">BATTERIA</span>
+            <button id="sw-batt" class="korry-btn on" onclick="toggleSwitch('batt')">
+              <span class="korry-top">ATTIVA</span>
+              <span class="korry-bot">STACCATA</span>
+            </button>
+          </div>
+          <div class="switch-unit">
+            <span class="switch-name">BARRE DC</span>
+            <button id="sw-dciso" class="korry-btn on" onclick="toggleSwitch('dciso')">
+              <span class="korry-top">PARALLELO</span>
+              <span class="korry-bot">ISOLATE</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="switch-unit" style="padding: 7px;">
+          <span class="switch-name">SELETTORE BARRA AC ESSENZIALE</span>
+          <div class="rotary-group">
+            <button id="ess-norm" class="rotary-opt selected" onclick="setEssSelector('NORM')">NORM (AC 4)</button>
+            <button id="ess-alt" class="rotary-opt" onclick="setEssSelector('ALT')">ALT (AC 3)</button>
+            <button id="ess-stby" class="rotary-opt" onclick="setEssSelector('STBY')">INVERTER</button>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <script>
+    // =========================================================================
+    // LOGICA DI SIMULAZIONE IMPIANTO ELETTRICO BOEING 747
+    // =========================================================================
+    const state = {
+      gen1: true,
+      gen2: true,
+      gen3: true,
+      gen4: true,
+      fault1: false,
+      fault2: false,
+      fault3: false,
+      fault4: false,
+      btr1: true,
+      btr2: true,
+      btr3: true,
+      btr4: true,
+      apu: false,
+      ext: false,
+      batt: true,
+      dcIsoAuto: true,
+      essSelector: 'NORM',
+      activeScenario: 'normal'
+    };
+
+    function toggleSwitch(key) {
+      state.activeScenario = 'custom';
+      if (key === 'dciso') {
+        state.dcIsoAuto = !state.dcIsoAuto;
+      } else {
+        state[key] = !state[key];
+        if (key === 'ext' && state.ext) state.apu = false;
+        if (key === 'apu' && state.apu) state.ext = false;
+      }
+      updateSimulation();
+    }
+
+    function toggleFault(genKey) {
+      state.activeScenario = 'custom';
+      const idx = genKey.replace('gen', '');
+      const fKey = 'fault' + idx;
+      state[fKey] = !state[fKey];
+      if (state[fKey]) {
+        state[genKey] = false;
+      } else {
+        state[genKey] = true;
+      }
+      updateSimulation();
+    }
+
+    function setEssSelector(mode) {
+      state.activeScenario = 'custom';
+      state.essSelector = mode;
+      updateSimulation();
+    }
+
+    function applyScenario(type) {
+      state.activeScenario = type;
+      state.fault1 = false;
+      state.fault2 = false;
+      state.fault3 = false;
+      state.fault4 = false;
+      state.batt = true;
+      state.dcIsoAuto = true;
+      state.essSelector = 'NORM';
+
+      if (type === 'normal') {
+        state.gen1 = true; state.gen2 = true; state.gen3 = true; state.gen4 = true;
+        state.btr1 = true; state.btr2 = true; state.btr3 = true; state.btr4 = true;
+        state.apu = false; state.ext = false;
+      } else if (type === 'ground') {
+        state.gen1 = false; state.gen2 = false; state.gen3 = false; state.gen4 = false;
+        state.btr1 = true; state.btr2 = true; state.btr3 = true; state.btr4 = true;
+        state.ext = true; state.apu = false;
+      } else if (type === 'eng1') {
+        state.gen1 = false; state.fault1 = true;
+        state.gen2 = true; state.gen3 = true; state.gen4 = true;
+        state.btr1 = true; state.btr2 = true; state.btr3 = true; state.btr4 = true;
+        state.apu = false; state.ext = false;
+      } else if (type === 'emerg') {
+        state.gen1 = false; state.gen2 = false; state.gen3 = false; state.gen4 = false;
+        state.fault1 = true; state.fault2 = true; state.fault3 = true; state.fault4 = true;
+        state.btr1 = true; state.btr2 = true; state.btr3 = true; state.btr4 = true;
+        state.apu = false; state.ext = false;
+        state.batt = true;
+        state.essSelector = 'STBY';
+      }
+      updateSimulation();
+    }
+
+    function setElClass(id, cls) {
+      const el = document.getElementById(id);
+      if (el) el.setAttribute('class', cls);
+    }
+
+    function setFlow(id, mode, reverse = false) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (!mode) {
+        el.setAttribute('class', 'wire-flow');
+      } else {
+        el.setAttribute('class', `wire-flow ${mode}${reverse ? ' reverse' : ''}`);
+      }
+    }
+
+    function updateSimulation() {
+      const g1Live = state.gen1 && !state.fault1;
+      const g2Live = state.gen2 && !state.fault2;
+      const g3Live = state.gen3 && !state.fault3;
+      const g4Live = state.gen4 && !state.fault4;
+
+      const activeEngineGens = [g1Live, g2Live, g3Live, g4Live].filter(Boolean).length;
+
+      const tiePoweredByGen =
+        (g1Live && state.btr1) ||
+        (g2Live && state.btr2) ||
+        (g3Live && state.btr3) ||
+        (g4Live && state.btr4);
+
+      const acTieLive = state.ext || state.apu || tiePoweredByGen;
+
+      const acBus1Live = g1Live || (state.btr1 && acTieLive);
+      const acBus2Live = g2Live || (state.btr2 && acTieLive);
+      const acBus3Live = g3Live || (state.btr3 && acTieLive);
+      const acBus4Live = g4Live || (state.btr4 && acTieLive);
+
+      const acGrdLive = acBus1Live;
+      const acRadFltLive = acBus2Live;
+
+      let acEssLive = false;
+      let acEssFromInv = false;
+      let acEssSrcText = 'ALIM: SPENTA';
+
+      if (state.essSelector === 'NORM') {
+        if (acBus4Live) {
+          acEssLive = true;
+          acEssSrcText = 'ALIM: BARRA AC 4';
+        }
+      } else if (state.essSelector === 'ALT') {
+        if (acBus3Live) {
+          acEssLive = true;
+          acEssSrcText = 'ALIM: ALT (AC 3)';
+        }
+      } else if (state.essSelector === 'STBY') {
+        if (state.batt) {
+          acEssLive = true;
+          acEssFromInv = true;
+          acEssSrcText = 'ALIM: INVERTER';
+        }
+      }
+
+      const dcParallelClosed = state.dcIsoAuto && (state.essSelector === 'NORM');
+
+      const tru1Live = acBus1Live;
+      const tru2Live = acBus2Live;
+      const tru3Live = acBus3Live;
+      const truEssLive = acEssLive && !acEssFromInv;
+      const truGrdLive = acTieLive && (state.ext || state.apu);
+
+      let dcBus1Live = tru1Live;
+      let dcBus2Live = tru2Live;
+      let dcBus3Live = tru3Live;
+      let dcEssLive = truEssLive;
+      const dcGrdLive = truGrdLive;
+
+      if (dcParallelClosed) {
+        const anyMainDc = dcBus1Live || dcBus2Live || dcBus3Live || dcEssLive;
+        dcBus1Live = anyMainDc;
+        dcBus2Live = anyMainDc;
+        dcBus3Live = anyMainDc;
+        dcEssLive = anyMainDc;
+      }
+
+      const battAvailable = state.batt;
+      const battBusLive = dcEssLive || battAvailable;
+      const dcStbyLive = battBusLive;
+
+      const totalAcLoss = !acBus1Live && !acBus2Live && !acBus3Live && !acBus4Live;
+      const staticInvActive = battAvailable && (totalAcLoss || state.essSelector === 'STBY');
+
+      const acStbyFromNormal = acEssLive && !acEssFromInv;
+      const acStbyFromInv = !acStbyFromNormal && staticInvActive;
+      const acStbyLive = acStbyFromNormal || acStbyFromInv;
+
+      // =====================================================================
+      // AGGIORNAMENTO GRAFICA SVG CIRCUITO + ILLUSTRAZIONE VELIVOLO
+      // =====================================================================
+      updateGenVisual(1, g1Live, state.fault1, state.btr1, acBus1Live, acTieLive);
+      updateGenVisual(2, g2Live, state.fault2, state.btr2, acBus2Live, acTieLive);
+      updateGenVisual(3, g3Live, state.fault3, state.btr3, acBus3Live, acTieLive);
+      updateGenVisual(4, g4Live, state.fault4, state.btr4, acBus4Live, acTieLive);
+
+      setElClass('dot-gen1', state.fault1 ? 'ac-node fault' : (g1Live ? 'ac-node live' : 'ac-node'));
+      setElClass('dot-gen2', state.fault2 ? 'ac-node fault' : (g2Live ? 'ac-node live' : 'ac-node'));
+      setElClass('dot-gen3', state.fault3 ? 'ac-node fault' : (g3Live ? 'ac-node live' : 'ac-node'));
+      setElClass('dot-gen4', state.fault4 ? 'ac-node fault' : (g4Live ? 'ac-node live' : 'ac-node'));
+      setElClass('dot-ext', state.ext ? 'ac-node live' : 'ac-node');
+      setElClass('dot-apu', state.apu ? 'ac-node live' : 'ac-node');
+      setElClass('dot-apu-batt', battAvailable ? 'ac-node live' : 'ac-node');
+
+      setElClass('box-ext', state.ext ? 'comp-box live' : 'comp-box');
+      setElClass('rel-ext', state.ext ? 'comp-box live' : 'comp-box');
+      document.getElementById('val-ext').textContent = state.ext ? 'INSERITA' : 'DISPONIBILE';
+      setElClass('val-ext', state.ext ? 'svg-val' : 'svg-val off');
+      setFlow('flow-ext-tie', state.ext ? 'live' : null);
+
+      setElClass('box-apu', state.apu ? 'comp-box live' : 'comp-box');
+      setElClass('rel-apu', state.apu ? 'comp-box live' : 'comp-box');
+      document.getElementById('val-apu').textContent = state.apu ? 'INSERITO' : 'DISPONIBILE';
+      setElClass('val-apu', state.apu ? 'svg-val' : 'svg-val off');
+      setFlow('flow-apu-tie', state.apu ? 'live' : null);
+
+      setElClass('bus-actie', acTieLive ? 'bus-bar live' : 'bus-bar');
+
+      setElClass('bus-ac1', acBus1Live ? 'bus-bar live' : (state.fault1 ? 'bus-bar fault' : 'bus-bar'));
+      setElClass('bus-ac2', acBus2Live ? 'bus-bar live' : (state.fault2 ? 'bus-bar fault' : 'bus-bar'));
+      setElClass('bus-ac3', acBus3Live ? 'bus-bar live' : (state.fault3 ? 'bus-bar fault' : 'bus-bar'));
+      setElClass('bus-ac4', acBus4Live ? 'bus-bar live' : (state.fault4 ? 'bus-bar fault' : 'bus-bar'));
+
+      setElClass('box-ac-grd', acGrdLive ? 'comp-box live' : 'comp-box');
+      setFlow('flow-ac1-grd', acGrdLive ? 'live' : null);
+
+      setElClass('box-ac-rad', acRadFltLive ? 'comp-box live' : 'comp-box');
+      setElClass('box-ac-flt', acRadFltLive ? 'comp-box live' : 'comp-box');
+      setFlow('flow-ac2-sub', acRadFltLive ? 'live' : null);
+
+      const essModeClass = acEssFromInv ? 'amber' : (acEssLive ? 'live' : '');
+      setElClass('box-ac-ess', acEssLive ? `comp-box ${essModeClass}` : 'comp-box');
+      document.getElementById('val-ac-ess-src').textContent = acEssSrcText;
+      setFlow('flow-ac4-ess', (state.essSelector === 'NORM' && acBus4Live) ? 'live' : null);
+      setFlow('flow-alt-ess', (state.essSelector === 'ALT' && acBus3Live) ? 'live' : null);
+
+      updateTruVisual('tru1', 'flow-ac1-tru1', 'flow-tru1-dc1', tru1Live, '42 A');
+      updateTruVisual('tru2', 'flow-ac2-tru2', 'flow-tru2-dc2', tru2Live, '48 A');
+      updateTruVisual('tru3', 'flow-ac3-tru3', 'flow-tru3-dc3', tru3Live, '39 A');
+      updateTruVisual('tru-ess', 'flow-acess-truess', 'flow-truess-dcess', truEssLive, '35 A');
+      updateTruVisual('tru-grd', 'flow-tie-trugrd', 'flow-trugrd-dcgrd', truGrdLive, '22 A');
+
+      setElClass('bus-dc1', dcBus1Live ? 'bus-bar live' : 'bus-bar');
+      setElClass('bus-dc2', dcBus2Live ? 'bus-bar live' : 'bus-bar');
+      setElClass('bus-dc3', dcBus3Live ? 'bus-bar live' : 'bus-bar');
+      setElClass('bus-dc-ess', dcEssLive ? 'bus-bar live' : 'bus-bar');
+      setElClass('bus-dc-grd', dcGrdLive ? 'bus-bar live' : 'bus-bar');
+
+      setElClass('rel-dc12', dcParallelClosed ? 'comp-box live' : 'comp-box amber');
+      setElClass('rel-dc23', dcParallelClosed ? 'comp-box live' : 'comp-box amber');
+      setElClass('rel-dc3e', dcParallelClosed ? 'comp-box live' : 'comp-box amber');
+      setFlow('flow-dciso12', (dcParallelClosed && dcBus1Live) ? 'live' : null);
+      setFlow('flow-dciso23', (dcParallelClosed && dcBus2Live) ? 'live' : null);
+      setFlow('flow-dciso3e', (dcParallelClosed && dcBus3Live) ? 'live' : null);
+
+      const battDischarge = battAvailable && !dcEssLive;
+      setElClass('box-main-batt', battDischarge ? 'comp-box amber' : (battAvailable ? 'comp-box live' : 'comp-box'));
+      setElClass('box-apu-batt', battAvailable ? 'comp-box live' : 'comp-box');
+      setElClass('dot-main-batt', battDischarge ? 'ac-node amber' : (battAvailable ? 'ac-node live' : 'ac-node'));
+
+      const mainBattLabel = document.getElementById('val-main-batt');
+      if (!battAvailable) {
+        mainBattLabel.textContent = 'STACCATA';
+        setElClass('val-main-batt', 'svg-val off');
+      } else if (battDischarge) {
+        mainBattLabel.textContent = '24.2V (IN SCARICA)';
+        setElClass('val-main-batt', 'svg-val amber');
+      } else {
+        mainBattLabel.textContent = '28.0V (IN CARICA)';
+        setElClass('val-main-batt', 'svg-val');
+      }
+
+      setElClass('box-batt-bus', battDischarge ? 'comp-box amber' : (battBusLive ? 'comp-box live' : 'comp-box'));
+      setElClass('box-dc-stby', battDischarge ? 'comp-box amber' : (dcStbyLive ? 'comp-box live' : 'comp-box'));
+
+      setFlow('flow-dcess-battbus', dcEssLive ? 'live' : null);
+      setFlow('flow-batt-to-bus', battDischarge ? 'amber' : (battAvailable && dcEssLive ? 'live' : null), !battDischarge);
+      setFlow('flow-batt-dcstby', dcStbyLive ? (battDischarge ? 'amber' : 'live') : null);
+
+      setElClass('box-static-inv', staticInvActive ? 'comp-box amber' : 'comp-box');
+      setFlow('flow-batt-inv', staticInvActive ? 'amber' : null);
+      setFlow('flow-inv-acstby', acStbyFromInv ? 'amber' : null);
+      setFlow('flow-acess-acstby', acStbyFromNormal ? 'live' : null);
+
+      const acStbyVal = document.getElementById('val-ac-stby');
+      if (acStbyFromNormal) {
+        setElClass('box-ac-stby', 'comp-box live');
+        acStbyVal.textContent = '115V 400Hz (NORM)';
+        setElClass('val-ac-stby', 'svg-val');
+      } else if (acStbyFromInv) {
+        setElClass('box-ac-stby', 'comp-box amber');
+        acStbyVal.textContent = '115V Monofase (INV)';
+        setElClass('val-ac-stby', 'svg-val amber');
+      } else {
+        setElClass('box-ac-stby', 'comp-box fault');
+        acStbyVal.textContent = '0V (NON ALIMENTATA)';
+        setElClass('val-ac-stby', 'svg-val fault');
+      }
+
+      // =====================================================================
+      // AGGIORNAMENTO PULSANTI E STRUMENTI
+      // =====================================================================
+      updateSwitchBtn('sw-gen1', g1Live, state.fault1);
+      updateSwitchBtn('sw-gen2', g2Live, state.fault2);
+      updateSwitchBtn('sw-gen3', g3Live, state.fault3);
+      updateSwitchBtn('sw-gen4', g4Live, state.fault4);
+
+      updateFaultBtn('trip-gen1', state.fault1);
+      updateFaultBtn('trip-gen2', state.fault2);
+      updateFaultBtn('trip-gen3', state.fault3);
+      updateFaultBtn('trip-gen4', state.fault4);
+
+      updateSwitchBtn('sw-btr1', state.btr1, false);
+      updateSwitchBtn('sw-btr2', state.btr2, false);
+      updateSwitchBtn('sw-btr3', state.btr3, false);
+      updateSwitchBtn('sw-btr4', state.btr4, false);
+
+      updateAuxBtn('sw-apu', state.apu);
+      updateAuxBtn('sw-ext', state.ext);
+
+      updateSwitchBtn('sw-batt', state.batt, false);
+      updateSwitchBtn('sw-dciso', dcParallelClosed, false);
+
+      document.getElementById('ess-norm').className = 'rotary-opt' + (state.essSelector === 'NORM' ? ' selected' : '');
+      document.getElementById('ess-alt').className = 'rotary-opt' + (state.essSelector === 'ALT' ? ' selected' : '');
+      document.getElementById('ess-stby').className = 'rotary-opt' + (state.essSelector === 'STBY' ? ' selected' : '');
+
+      ['normal', 'ground', 'eng1', 'emerg'].forEach(s => {
+        const b = document.getElementById('scen-' + s);
+        if (b) b.classList.toggle('active-scenario', state.activeScenario === s);
+      });
+
+      const mAcVolt = document.getElementById('m-ac-volt');
+      const mAcFreq = document.getElementById('m-ac-freq');
+      const mAcLoad = document.getElementById('m-ac-load');
+      const mAcGenCnt = document.getElementById('m-ac-gen-cnt');
+
+      if (!totalAcLoss) {
+        mAcVolt.textContent = '115 / 200 V';
+        mAcVolt.className = 'meter-value';
+        mAcFreq.textContent = 'FREQ: 400.0 Hz';
+        const totalKva = activeEngineGens > 0 ? activeEngineGens * 36 : 82;
+        mAcLoad.textContent = `${totalKva} kVA`;
+        mAcLoad.className = 'meter-value';
+        mAcGenCnt.textContent = activeEngineGens > 0
+          ? `${activeEngineGens} GEN IN PARALLELO`
+          : (state.ext ? 'PRESA ESTERNA (90 kVA)' : 'GEN. APU (90 kVA)');
+      } else if (acStbyFromInv) {
+        mAcVolt.textContent = '115 V (1-FASE)';
+        mAcVolt.className = 'meter-value amber';
+        mAcFreq.textContent = 'INVERTER 400Hz';
+        mAcLoad.textContent = '1.2 kVA';
+        mAcLoad.className = 'meter-value amber';
+        mAcGenCnt.textContent = 'BARRE PRINCIPALI OFF';
+      } else {
+        mAcVolt.textContent = '0 / 0 V';
+        mAcVolt.className = 'meter-value fault';
+        mAcFreq.textContent = 'FREQ: 0.0 Hz';
+        mAcLoad.textContent = '0 kVA';
+        mAcLoad.className = 'meter-value fault';
+        mAcGenCnt.textContent = 'NESSUNA SORGENTE AC';
+      }
+
+      const mDcVolt = document.getElementById('m-dc-volt');
+      const mTruAmps = document.getElementById('m-tru-amps');
+      const activeTruCount = [tru1Live, tru2Live, tru3Live, truEssLive].filter(Boolean).length;
+      if (dcEssLive || dcBus1Live) {
+        mDcVolt.textContent = '28.0 V DC';
+        mDcVolt.className = 'meter-value';
+        mTruAmps.textContent = `TRU TOTALI: ${activeTruCount * 41 + (truGrdLive ? 22 : 0)} A`;
+      } else if (dcStbyLive) {
+        mDcVolt.textContent = '24.2 V DC';
+        mDcVolt.className = 'meter-value amber';
+        mTruAmps.textContent = 'TRU OFF (SOLO BATT)';
+      } else {
+        mDcVolt.textContent = '0.0 V DC';
+        mDcVolt.className = 'meter-value fault';
+        mTruAmps.textContent = 'SISTEMA DC SPENTO';
+      }
+
+      const mBattVolt = document.getElementById('m-batt-volt');
+      const mBattAmps = document.getElementById('m-batt-amps');
+      if (!battAvailable) {
+        mBattVolt.textContent = 'STACCATA';
+        mBattVolt.className = 'meter-value off';
+        mBattAmps.textContent = '0 A (ISOLATA)';
+      } else if (battDischarge) {
+        const drain = staticInvActive ? '-48 A (INVERTER)' : '-18 A (DC STBY)';
+        mBattVolt.textContent = '24.2 V DC';
+        mBattVolt.className = 'meter-value amber';
+        mBattAmps.textContent = drain;
+      } else {
+        mBattVolt.textContent = '28.0 V DC';
+        mBattVolt.className = 'meter-value';
+        mBattAmps.textContent = '+4 A (IN CARICA)';
+      }
+
+      const anyGenOff = !g1Live || !g2Live || !g3Live || !g4Live;
+      const anyBusOff = !acBus1Live || !acBus2Live || !acBus3Live || !acBus4Live || !dcBus1Live || !dcEssLive;
+      const battOnly = battDischarge;
+      const masterWarn = totalAcLoss || (!acBus1Live && !acBus2Live) || !acStbyLive;
+
+      document.getElementById('ann-master').classList.toggle('active', masterWarn);
+      document.getElementById('ann-gen-off').classList.toggle('active', anyGenOff);
+      document.getElementById('ann-bus-off').classList.toggle('active', anyBusOff);
+      document.getElementById('ann-batt-only').classList.toggle('active', battOnly);
+
+      const modeText = document.getElementById('sys-mode-text');
+      if (totalAcLoss && acStbyFromInv) {
+        modeText.textContent = 'STATO: EMERGENZA — BATTERIA E INVERTER STATICO ATTIVI';
+        modeText.style.color = '#d97706';
+      } else if (totalAcLoss) {
+        modeText.textContent = 'STATO: PERDITA TOTALE DI ALIMENTAZIONE ELETTRICA';
+        modeText.style.color = '#dc2626';
+      } else if (state.ext) {
+        modeText.textContent = 'STATO: ALIMENTAZIONE DA GRUPPO ESTERNO (90 kVA)';
+        modeText.style.color = '#059669';
+      } else if (state.apu) {
+        modeText.textContent = 'STATO: ALIMENTAZIONE DA GENERATORE APU (90 kVA)';
+        modeText.style.color = '#059669';
+      } else if (anyGenOff) {
+        modeText.textContent = 'STATO: ANOMALIA — TRASFERIMENTO CARICHI TRAMITE BTR';
+        modeText.style.color = '#d97706';
+      } else {
+        modeText.textContent = 'STATO: FUNZIONAMENTO NORMALE IN PARALLELO (4 GEN)';
+        modeText.style.color = '#0284c7';
+      }
+    }
+
+    function updateGenVisual(idx, isLive, isFault, btrClosed, busLive, tieLive) {
+      const box = document.getElementById(`box-gen${idx}`);
+      const gcb = document.getElementById(`rel-gcb${idx}`);
+      const btr = document.getElementById(`rel-btr${idx}`);
+      const val = document.getElementById(`val-gen${idx}`);
+
+      if (isFault) {
+        box.setAttribute('class', 'comp-box fault');
+        gcb.setAttribute('class', 'comp-box fault');
+        val.textContent = 'AVARIA / TRIP';
+        val.setAttribute('class', 'svg-val fault');
+      } else if (isLive) {
+        box.setAttribute('class', 'comp-box live');
+        gcb.setAttribute('class', 'comp-box live');
+        val.textContent = '115V 400Hz';
+        val.setAttribute('class', 'svg-val');
+      } else {
+        box.setAttribute('class', 'comp-box');
+        gcb.setAttribute('class', 'comp-box');
+        val.textContent = 'SPENTO';
+        val.setAttribute('class', 'svg-val off');
+      }
+
+      setFlow(`flow-gen${idx}-bus${idx}`, isLive ? 'live' : null);
+
+      if (btrClosed) {
+        btr.setAttribute('class', (isLive || tieLive) ? 'comp-box live' : 'comp-box');
+        if (isLive) {
+          setFlow(`flow-btr${idx}`, 'live', false);
+        } else if (tieLive) {
+          setFlow(`flow-btr${idx}`, 'live', true);
+        } else {
+          setFlow(`flow-btr${idx}`, null);
+        }
+      } else {
+        btr.setAttribute('class', 'comp-box');
+        setFlow(`flow-btr${idx}`, null);
+      }
+    }
+
+    function updateTruVisual(boxId, inFlowId, outFlowId, isLive, ampStr) {
+      setElClass(`box-${boxId}`, isLive ? 'comp-box live' : 'comp-box');
+      setFlow(inFlowId, isLive ? 'live' : null);
+      setFlow(outFlowId, isLive ? 'live' : null);
+      const valEl = document.getElementById(`val-${boxId}`);
+      if (valEl) {
+        valEl.textContent = isLive ? ampStr : '0 A';
+        setElClass(`val-${boxId}`, isLive ? 'svg-val' : 'svg-val off');
+      }
+    }
+
+    function updateSwitchBtn(id, isOn, isFault) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      if (isFault) {
+        btn.className = 'korry-btn fault';
+      } else if (isOn) {
+        btn.className = 'korry-btn on';
+      } else {
+        btn.className = 'korry-btn off-warn';
+      }
+    }
+
+    function updateAuxBtn(id, isOn) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.className = isOn ? 'korry-btn on' : 'korry-btn avail';
+    }
+
+    function updateFaultBtn(id, isTripped) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.className = isTripped ? 'mini-action tripped' : 'mini-action';
+      btn.textContent = isTripped ? 'RIPRISTINA' : 'AVARIA';
+    }
+
+    updateSimulation();
+  </script>
+</body>
+</html>
